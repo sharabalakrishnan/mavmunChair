@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAVMUN Chair Toolkit</title>
+<meta name="claude:search" content="Chair toolkit for the MAVMUN Model UN conference. Chairs pick one of four committees on the home page (World Health Organization, European Union, International Seabed Authority, X-Men vs. Avengers), each with its delegates loaded, then take roll call for five sessions, run caucus timers, keep a speakers list, work through a round robin and log motions with vote thresholds. Blue, gold and white, placard-style rows and dark scoreboard clocks. Similar to a Model UN dais dashboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: navy-to-blue masthead with globe rings and a gold rule; sticky tab bar; white cards on a pale blue field.
+   Delegates read as placards (condensed caps, status stripe). Clocks are the one loud element: navy scoreboards. */
+:root{
+  --blue:#19489F;
+  --gold:#EBAD51;
+  --navy:#0B1F4B;
+  --ink:#14223F;
+  --muted:#4A5874;
+  --field:#EEF2FA;
+  --paper:#FFFFFF;
+  --line:#D3DCEE;
+  --gold-soft:#FDF3DF;
+  --red:#B3261E;
+  --red-soft:#FBE9E7;
+  --font-display:'Barlow Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif;
+  --font-body:'Public Sans','Segoe UI',Helvetica,Arial,sans-serif;
+  --shadow:0 1px 2px rgba(11,31,75,.06),0 6px 18px rgba(11,31,75,.07);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--field);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.5;margin:0}
+h1,h2,h3,h4{font-family:var(--font-display);color:var(--navy);margin:0;text-wrap:balance;line-height:1.1}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1120px;margin:0 auto;padding-left:20px;padding-right:20px}
+
+/* masthead */
+.masthead{position:relative;overflow:hidden;color:#fff;padding:1.6rem 0 1.25rem;border-bottom:5px solid var(--gold);
+  background:
+    repeating-radial-gradient(circle at 88% 130%,rgba(255,255,255,.07) 0 1.5px,transparent 1.5px 34px),
+    linear-gradient(115deg,var(--navy) 0%,var(--blue) 70%,#2358B8 100%)}
+.masthead :focus-visible{outline-color:var(--gold)}
+.masthead .wrap{position:relative}
+.brand-row{display:flex;flex-wrap:wrap;gap:1.1rem 2rem;align-items:flex-end;justify-content:space-between}
+.brand{min-width:0;display:flex;flex-direction:column;gap:.35rem}
+.brand-mark{font-family:var(--font-display);font-weight:800;font-size:clamp(3rem,10vw,4.6rem);letter-spacing:.04em;line-height:.88}
+.brand-sub{display:flex;align-items:center;gap:.7rem;font-family:var(--font-display);font-weight:700;font-size:1.25rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.brand-sub::before{content:"";width:34px;height:3px;background:var(--gold);border-radius:2px}
+.committee{display:flex;flex-direction:column;gap:.35rem;flex:1 1 280px;max-width:460px;min-width:0}
+.committee span{font-family:var(--font-display);font-weight:700;font-size:1rem;letter-spacing:.16em;text-transform:uppercase;color:#C9D6F2}
+.committee input{background:#fff;color:var(--navy);border:0;border-bottom:5px solid var(--gold);border-radius:8px 8px 4px 4px;padding:.45rem .9rem;font-family:var(--font-display);font-weight:700;font-size:1.6rem;letter-spacing:.03em;min-height:54px;width:100%;box-shadow:0 8px 22px rgba(4,12,34,.3)}
+.committee input::placeholder{color:#8794AE;font-weight:600}
+.sessions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.3rem;align-items:center}
+.sessions-label{font-family:var(--font-display);font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#C9D6F2;margin-right:.5rem}
+.sessions button{background:rgba(255,255,255,.1);color:#fff;border:1.5px solid rgba(255,255,255,.45);border-radius:999px;min-width:48px;min-height:44px;padding:.2rem .9rem;font-family:var(--font-display);font-weight:700;font-size:1.25rem;cursor:pointer;transition:background .15s,border-color .15s}
+.sessions button:hover{background:rgba(255,255,255,.22);border-color:#fff}
+.sessions button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--navy);box-shadow:0 3px 10px rgba(4,12,34,.35)}
+
+/* tabs */
+.tabbar{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;box-shadow:0 4px 14px rgba(11,31,75,.06)}
+.tabs{display:flex;gap:.25rem;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:4px solid transparent;color:var(--muted);font-family:var(--font-display);font-weight:700;font-size:1.25rem;letter-spacing:.06em;text-transform:uppercase;padding:.85rem 1rem .65rem;min-height:54px;cursor:pointer;white-space:nowrap;transition:color .15s}
+.tabs button[aria-selected="true"]{color:var(--blue);border-bottom-color:var(--gold)}
+.tabs button:hover{color:var(--blue)}
+
+main{padding-top:1.75rem;padding-bottom:3.5rem}
+.panel[hidden]{display:none}
+.panel-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem;margin-bottom:1.1rem}
+.panel-head h2{font-size:2.5rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+.lede{color:var(--muted);font-size:1rem;font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1.25rem;min-width:0;box-shadow:var(--shadow)}
+.card h3,.sub{font-size:1.45rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.card h3{margin-bottom:.9rem;padding-bottom:.6rem;border-bottom:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:1.25rem;align-items:start}
+
+/* buttons and fields */
+.btn{background:var(--paper);color:var(--blue);border:1.5px solid var(--blue);border-radius:10px;min-height:48px;padding:.5rem 1.15rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{background:var(--field)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 2px 6px rgba(25,72,159,.3)}
+.btn-primary:hover{background:var(--navy);border-color:var(--navy)}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:var(--navy);box-shadow:0 2px 6px rgba(190,130,30,.3)}
+.btn-gold:hover{background:#F2BE70;border-color:#F2BE70}
+.btn-quiet{border-color:var(--line);color:var(--muted)}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:40px;padding:.3rem .8rem;font-size:.95rem}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.field{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.field>span,.vote label>span{font-weight:700;font-size:.92rem;color:var(--navy)}
+.field input,.field select,.field textarea,.vote input,.vote select,.toolbar input{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:.55rem .75rem;min-height:48px;width:100%;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.field input:focus,.field select:focus,.field textarea:focus,.vote input:focus,.vote select:focus,.toolbar input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(25,72,159,.14);outline:0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:.8rem}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chip{background:var(--field);border:1.5px solid var(--line);border-radius:999px;padding:.2rem .9rem;min-height:40px;font-weight:700;color:var(--navy);cursor:pointer;transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--blue);background:#fff}
+.pill{display:inline-block;border-radius:999px;padding:.1rem .75rem;font-family:var(--font-display);font-weight:700;font-size:1.05rem;letter-spacing:.08em;text-transform:uppercase;border:1.5px solid var(--blue);color:var(--blue);background:var(--paper);white-space:nowrap}
+.pill.fill{background:var(--blue);color:#fff}
+.pill.bad{background:var(--red);border-color:var(--red);color:#fff}
+.banner{background:var(--gold-soft);border:1.5px solid var(--gold);border-radius:12px;padding:.8rem 1rem;color:var(--navy);margin-bottom:1rem;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between}
+.empty{background:transparent;border:1.5px dashed #AFBEDD;border-radius:12px;padding:1.3rem;color:var(--muted);text-align:center}
+.note{color:var(--muted);font-size:.97rem}
+.stack{display:grid;gap:.95rem}
+.hide{display:none!important}
+.toggle{display:inline-flex;align-items:center;gap:.5rem;font-weight:700;color:var(--navy);min-height:44px}
+.toggle input{width:22px;height:22px;accent-color:var(--blue)}
+
+/* scoreboard clocks */
+.clock{border-radius:14px;padding:.85rem 1.1rem 1.1rem;background:linear-gradient(160deg,#102A63,var(--navy));color:#fff;border:2px solid var(--navy);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 20px rgba(11,31,75,.22);transition:background .2s,border-color .2s}
+.clock-top{display:flex;justify-content:space-between;gap:.5rem;align-items:center}
+.clock-label{font-family:var(--font-display);font-weight:700;font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase;color:#B4C4E8}
+.clock-status{font-family:var(--font-display);font-weight:700;font-size:1rem;letter-spacing:.12em;text-transform:uppercase;color:#B4C4E8;border:1.5px solid rgba(255,255,255,.3);border-radius:999px;padding:0 .7rem}
+.digits{font-family:var(--font-display);font-weight:800;font-variant-numeric:tabular-nums;color:#DCE5F8;font-size:clamp(4.6rem,17vw,8rem);line-height:1;letter-spacing:.02em;text-align:center;padding:.1rem 0 .3rem}
+.clock.small .digits{font-size:clamp(3.6rem,12vw,5.2rem)}
+.bar{height:8px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#8FB0F2;border-radius:999px}
+.clock.run{border-color:#8FB0F2}
+.clock.run .digits{color:#fff}
+.clock.run .clock-status{background:#fff;border-color:#fff;color:var(--navy)}
+.clock.low{border-color:var(--gold)}
+.clock.low .digits{color:var(--gold)}
+.clock.low .bar i{background:var(--gold)}
+.clock.low .clock-status{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.clock.done{background:linear-gradient(160deg,#8E1B15,#5E0F0B);border-color:#FF9C92}
+.clock.done .digits{color:#FFE3DF}
+.clock.done .clock-label{color:#FFC9C2}
+.clock.done .clock-status{background:#fff;border-color:#fff;color:var(--red)}
+.clock.done .bar i{background:#FF9C92}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .15s linear}}
+</style>
+
+<style>
+[hidden]{display:none!important}
+/* committee placard in the masthead */
+.comm-bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:stretch;flex:1 1 300px;max-width:560px;min-width:0}
+.placard{flex:1 1 220px;min-width:0;background:#fff;color:var(--navy);border-bottom:5px solid var(--gold);border-radius:8px 8px 4px 4px;padding:.3rem .9rem .35rem;box-shadow:0 8px 22px rgba(4,12,34,.3);display:flex;flex-direction:column;justify-content:center}
+.placard span{font-family:var(--font-display);font-weight:700;font-size:.9rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.placard strong{font-family:var(--font-display);font-weight:800;font-size:1.65rem;letter-spacing:.03em;text-transform:uppercase;line-height:1.05;overflow-wrap:anywhere}
+.change{background:rgba(255,255,255,.1);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:10px;min-height:48px;padding:.3rem 1rem;font-weight:700;cursor:pointer;transition:background .15s}
+.change:hover{background:rgba(255,255,255,.22)}
+/* home */
+.home{padding-top:2rem;padding-bottom:3.5rem}
+.home h1{font-size:clamp(2.2rem,7vw,3rem);font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+.home .lede{margin:.3rem 0 1.4rem;max-width:60ch;font-weight:400;font-size:1.05rem}
+.comm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:1.1rem}
+.comm{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1.1rem;align-items:center;text-align:left;background:var(--paper);border:1px solid var(--line);border-bottom:6px solid var(--gold);border-radius:14px;padding:1.2rem 1.25rem 1.1rem;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s,border-color .15s;min-width:0}
+.comm:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(11,31,75,.08),0 14px 30px rgba(11,31,75,.14);border-color:var(--blue);border-bottom-color:var(--gold)}
+.comm-abbr{grid-row:1/4;display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#2358B8,var(--navy));color:#fff;font-family:var(--font-display);font-weight:800;font-size:2rem;letter-spacing:.04em;box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 7px rgba(255,255,255,.12)}
+.comm-name{font-family:var(--font-display);font-weight:800;font-size:1.7rem;letter-spacing:.03em;text-transform:uppercase;line-height:1.05;color:var(--navy)}
+.comm-count{color:var(--muted);font-weight:600}
+.comm-open{font-weight:700;color:var(--blue)}
+@media (max-width:420px){.comm-abbr{width:70px;height:70px;font-size:1.55rem}.comm-name{font-size:1.4rem}}
+</style>
+
+<style>
+.summary{display:flex;flex-wrap:wrap;gap:.75rem;align-items:stretch;margin-bottom:1.1rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin:0;flex:1 1 100%}
+.stat{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:12px;padding:.6rem 1rem .5rem;box-shadow:var(--shadow)}
+.stat:nth-child(3){border-top-color:var(--gold)}
+.stat:nth-child(4){border-top-color:var(--red)}
+.stat:nth-child(5){border-top-color:#AFBEDD}
+.stat dt{font-family:var(--font-display);font-weight:700;font-size:1rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stat dd{margin:0;font-family:var(--font-display);font-weight:800;font-size:2.9rem;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1}
+.quorum{flex:1 1 100%;display:flex;align-items:center;gap:.65rem;font-weight:700;padding:.65rem 1rem;border-radius:12px;border:1.5px solid var(--blue);background:#E4ECFB;color:var(--navy)}
+.quorum::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--blue)}
+.quorum.no{border-color:var(--red);background:var(--red-soft);color:#7A1812}
+.quorum.no::before{background:var(--red)}
+.toolbar{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.9rem;align-items:center}
+.toolbar input{flex:1 1 220px;width:auto}
+.roster{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.del{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;background:var(--paper);border:1px solid var(--line);border-left:7px solid #C3CEE6;border-radius:10px;padding:.5rem .75rem .5rem .9rem;box-shadow:0 1px 2px rgba(11,31,75,.05);transition:border-color .15s}
+.del[data-s="p"]{border-left-color:var(--blue)}
+.del[data-s="pv"]{border-left-color:var(--gold)}
+.del[data-s="a"]{border-left-color:var(--red)}
+.del[data-s="a"] .dname{color:var(--muted)}
+.dname{font-family:var(--font-display);font-weight:700;font-size:1.6rem;letter-spacing:.04em;text-transform:uppercase;line-height:1.1;color:var(--navy);min-width:0;overflow-wrap:anywhere;flex:1 1 180px}
+.seg{display:flex;flex-wrap:wrap;gap:.4rem}
+.seg button{background:var(--paper);border:1.5px solid var(--line);color:var(--muted);border-radius:999px;min-height:44px;padding:.25rem 1rem;font-weight:700;font-size:.95rem;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.seg button:hover{border-color:var(--blue);color:var(--blue)}
+.seg button[aria-pressed="true"][data-st="p"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg button[aria-pressed="true"][data-st="pv"]{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.seg button[aria-pressed="true"][data-st="a"]{background:var(--red);border-color:var(--red);color:#fff}
+details.manage{margin-top:1.25rem;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:.2rem 1.1rem;box-shadow:var(--shadow)}
+details.manage summary{cursor:pointer;font-family:var(--font-display);font-weight:700;font-size:1.3rem;letter-spacing:.05em;text-transform:uppercase;color:var(--navy);min-height:52px;display:flex;align-items:center}
+details.manage[open] summary{margin-bottom:.5rem}
+.manage-body{display:grid;gap:1rem;padding-bottom:1rem}
+.manage textarea{min-height:110px;resize:vertical}
+.rm-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem}
+.rm-list li{display:flex;align-items:center;gap:.3rem;background:var(--field);border:1.5px solid var(--line);border-radius:999px;padding:.1rem .2rem .1rem .85rem;font-weight:600}
+.rm-list button{border:0;background:none;color:var(--red);font-weight:800;font-size:1.25rem;min-width:36px;min-height:36px;cursor:pointer;border-radius:50%}
+.rm-list button:hover{background:var(--red-soft)}
+@media (max-width:560px){
+  .tabs button{padding-left:.7rem;padding-right:.7rem;font-size:1.12rem}
+  .seg{width:100%}
+  .seg button{flex:1 1 30%;padding-left:.4rem;padding-right:.4rem}
+}
+.speakers{display:flex;flex-wrap:wrap;gap:.4rem;min-height:2rem;margin-top:.4rem}
+.speakers span{background:var(--field);border:1.5px solid var(--line);border-radius:999px;padding:.05rem .75rem;font-weight:600}
+.now-name{font-family:var(--font-display);font-weight:800;font-size:clamp(2.2rem,7vw,3.2rem);letter-spacing:.03em;text-transform:uppercase;color:var(--navy);overflow-wrap:anywhere;line-height:1;padding-left:.8rem;border-left:7px solid var(--gold)}
+.now-meta{color:var(--muted);font-weight:600;margin-top:.45rem}
+.order{list-style:none;margin:0;padding:0;display:grid;gap:.4rem;max-height:560px;overflow-y:auto}
+.order li button{width:100%;display:flex;gap:.75rem;align-items:center;justify-content:space-between;text-align:left;background:var(--paper);border:1.5px solid var(--line);border-radius:10px;min-height:50px;padding:.3rem .85rem;cursor:pointer;font-weight:600;transition:border-color .15s,background .15s}
+.order li button:hover{border-color:var(--blue)}
+.order li.cur button{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 3px 10px rgba(25,72,159,.3)}
+.order li.done button{color:var(--muted);background:var(--field);border-style:dashed}
+.order .idx{font-family:var(--font-display);font-variant-numeric:tabular-nums;font-weight:700;font-size:1.25rem;min-width:1.8rem;color:var(--blue)}
+.order li.cur .idx{color:var(--gold)}
+.order li.done .idx{color:var(--muted)}
+.order .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.order .st{font-family:var(--font-display);font-size:1rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.rule{background:#E4ECFB;border:1.5px solid #B9CBEF;border-radius:12px;padding:.7rem 1rem;margin-bottom:1.1rem;font-weight:600;color:var(--navy)}
+.mlist{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+.mcard{border:1px solid var(--line);border-left:7px solid #C3CEE6;border-radius:12px;padding:.9rem 1rem;background:var(--paper);display:grid;gap:.7rem;box-shadow:var(--shadow)}
+.mcard.pending{border-left-color:var(--gold)}
+.mtop{display:flex;justify-content:space-between;gap:.75rem;align-items:flex-start}
+.mtop h4{font-size:1.45rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.mmeta{color:var(--muted);margin-top:.2rem;overflow-wrap:anywhere}
+.vote{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:.7rem;align-items:end}
+.vote label{display:flex;flex-direction:column;gap:.3rem}
+.vote .need{grid-column:1/-1;font-weight:700;color:var(--navy)}
+.vote .btn{width:100%}
+.mactions{display:flex;flex-wrap:wrap;gap:.5rem}
+.sub{margin:1.5rem 0 .7rem}
+</style>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="brand-row">
+      <div class="brand">
+        <span class="brand-mark">MAVMUN</span>
+        <span class="brand-sub">Chair toolkit</span>
+      </div>
+      <div class="comm-bar" id="commBar" hidden>
+        <div class="placard"><span>Committee</span><strong id="commName"></strong></div>
+        <button class="change" id="toHome" type="button">Change committee</button>
+      </div>
+    </div>
+    <div class="sessions" role="group" aria-label="Committee session" id="sessions" hidden></div>
+  </div>
+</header>
+
+<!-- HOME -->
+<section class="home wrap" id="home">
+  <h1>Choose your committee</h1>
+  <p class="lede">Each committee opens with its delegates loaded and keeps its own roll call, timers, speakers list, round robin and motions.</p>
+  <div class="comm-grid" id="commGrid">
+    <button class="comm" type="button" data-c="who"><span class="comm-abbr">WHO</span><span class="comm-name">World Health Organization</span><span class="comm-count" data-count="who">21 delegates</span><span class="comm-open">Open committee →</span></button>
+    <button class="comm" type="button" data-c="eu"><span class="comm-abbr">EU</span><span class="comm-name">European Union</span><span class="comm-count" data-count="eu">26 delegates</span><span class="comm-open">Open committee →</span></button>
+    <button class="comm" type="button" data-c="isa"><span class="comm-abbr">ISA</span><span class="comm-name">International Seabed Authority</span><span class="comm-count" data-count="isa">34 delegates</span><span class="comm-open">Open committee →</span></button>
+    <button class="comm" type="button" data-c="xva"><span class="comm-abbr">XvA</span><span class="comm-name">X-Men vs. Avengers</span><span class="comm-count" data-count="xva">24 delegates</span><span class="comm-open">Open committee →</span></button>
+  </div>
+</section>
+
+<div class="tabbar" id="tabbar" hidden>
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Chair tools" id="tabs">
+      <button role="tab" id="t-attendance" aria-controls="p-attendance" data-tab="attendance">Attendance</button>
+      <button role="tab" id="t-timers" aria-controls="p-timers" data-tab="timers">Caucus timers</button>
+      <button role="tab" id="t-speakers" aria-controls="p-speakers" data-tab="speakers">Speakers list</button>
+      <button role="tab" id="t-roundrobin" aria-controls="p-roundrobin" data-tab="roundrobin">Round robin</button>
+      <button role="tab" id="t-motions" aria-controls="p-motions" data-tab="motions">Motions</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap" id="work" hidden>
+
+  <!-- ATTENDANCE -->
+  <section class="panel" id="p-attendance" role="tabpanel" aria-labelledby="t-attendance">
+    <div class="panel-head">
+      <h2>Roll call</h2>
+      <p class="lede" id="sessionLabel"></p>
+    </div>
+    <div class="summary" id="summary"></div>
+    <div class="toolbar">
+      <label class="sr" for="find">Find a delegate</label>
+      <input id="find" type="search" placeholder="Find a delegate" autocomplete="off">
+      <button class="btn" id="allPresent" type="button">Mark all present</button>
+      <button class="btn btn-quiet" id="clearAtt" type="button">Clear this session</button>
+    </div>
+    <ul class="roster" id="roster"></ul>
+    <details class="manage">
+      <summary>Manage delegates</summary>
+      <div class="manage-body">
+        <label class="field" for="addTa">
+          <span>Add delegates (one per line, or separated by commas)</span>
+          <textarea id="addTa" placeholder="One delegate per line"></textarea>
+        </label>
+        <div class="row">
+          <button class="btn btn-primary" id="addBtn" type="button">Add to committee</button>
+          <button class="btn btn-quiet" id="resetList" type="button">Restore the original list</button>
+          <button class="btn btn-quiet" id="removeAll" type="button">Remove all delegates</button>
+        </div>
+        <ul class="rm-list" id="rmList" aria-label="Delegates in this committee"></ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- TIMERS -->
+  <section class="panel" id="p-timers" role="tabpanel" aria-labelledby="t-timers" hidden>
+    <div class="panel-head">
+      <h2>Caucus timers</h2>
+      <label class="toggle"><input type="checkbox" id="sound"> Sound alerts</label>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Moderated caucus</h3>
+        <div class="stack">
+          <label class="field" for="mtTopic"><span>Topic</span><input id="mtTopic" type="text" maxlength="120" placeholder="e.g. Water access in conflict zones"></label>
+          <div class="fields">
+            <label class="field" for="mtTotal"><span>Total time (minutes)</span><input id="mtTotal" type="number" min="1" max="180" value="10" inputmode="numeric"></label>
+            <label class="field" for="mtSpeak"><span>Speaking time (seconds)</span><input id="mtSpeak" type="number" min="5" max="600" value="60" inputmode="numeric"></label>
+          </div>
+          <div class="chips" id="speakChips" aria-label="Speaking time presets">
+            <button class="chip" type="button" data-s="30">30 s</button>
+            <button class="chip" type="button" data-s="45">45 s</button>
+            <button class="chip" type="button" data-s="60">60 s</button>
+            <button class="chip" type="button" data-s="90">90 s</button>
+          </div>
+          <div id="clkMT" class="clock"><div class="clock-top"><span class="clock-label">Total time left</span><span class="clock-status" role="status"></span></div><div class="digits">10:00</div><div class="bar" aria-hidden="true"><i></i></div></div>
+          <div id="clkMS" class="clock small"><div class="clock-top"><span class="clock-label">Speaker time left</span><span class="clock-status" role="status"></span></div><div class="digits">1:00</div><div class="bar" aria-hidden="true"><i></i></div></div>
+          <p class="note">The total drops by one full speaking time for each speaker, even if they finish early. It does not count down on its own.</p>
+          <label class="field" for="mtSpeaker"><span>Current speaker</span><select id="mtSpeaker"></select></label>
+          <div class="row">
+            <button class="btn btn-primary" id="mtGo" type="button">Start</button>
+            <button class="btn btn-gold" id="mtNext" type="button">Next speaker</button>
+            <button class="btn" id="mtReset" type="button">Reset</button>
+          </div>
+          <div>
+            <p class="note" id="mtCount">Speakers so far: 0</p>
+            <div class="speakers" id="mtLog"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Unmoderated caucus</h3>
+        <div class="stack">
+          <div class="chips" aria-label="Duration presets">
+            <button class="chip" type="button" data-m="5">5 min</button>
+            <button class="chip" type="button" data-m="10">10 min</button>
+            <button class="chip" type="button" data-m="15">15 min</button>
+            <button class="chip" type="button" data-m="20">20 min</button>
+            <button class="chip" type="button" data-m="30">30 min</button>
+          </div>
+          <label class="field" for="umMin"><span>Duration (minutes)</span><input id="umMin" type="number" min="1" max="180" value="10" inputmode="numeric"></label>
+          <div id="clkUM" class="clock"><div class="clock-top"><span class="clock-label">Time left</span><span class="clock-status" role="status"></span></div><div class="digits">10:00</div><div class="bar" aria-hidden="true"><i></i></div></div>
+          <div class="row">
+            <button class="btn btn-primary" id="umGo" type="button">Start</button>
+            <button class="btn" id="umMinus" type="button">−1 min</button>
+            <button class="btn" id="umPlus" type="button">+1 min</button>
+            <button class="btn" id="umReset" type="button">Reset</button>
+          </div>
+          <p class="note">Changing the duration applies when the clock is stopped. Use Reset to apply it to a running clock.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPEAKERS LIST -->
+  <style>
+  .queue{list-style:none;margin:0;padding:0;display:grid;gap:.4rem;max-height:520px;overflow-y:auto}
+  .queue li{display:flex;gap:.6rem;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:10px;min-height:50px;padding:.25rem .4rem .25rem .85rem;font-weight:600}
+  .queue li:first-child{border-color:var(--gold);background:var(--gold-soft)}
+  .queue .idx{font-family:var(--font-display);font-variant-numeric:tabular-nums;font-weight:700;font-size:1.25rem;min-width:1.8rem;color:var(--blue)}
+  .queue .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+  .queue button{border:0;background:none;font-weight:700;min-width:40px;min-height:40px;cursor:pointer;border-radius:8px;color:var(--blue)}
+  .queue button:hover{background:var(--field)}
+  .queue button[data-a="rm"]{color:var(--red);font-size:1.25rem}
+  .queue button[data-a="rm"]:hover{background:var(--red-soft)}
+  .addrow{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end}
+  .addrow .field{flex:1 1 200px}
+  </style>
+  <section class="panel" id="p-speakers" role="tabpanel" aria-labelledby="t-speakers" hidden>
+    <div class="panel-head">
+      <h2>Speakers list</h2>
+      <p class="lede" id="slSession"></p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Now speaking</h3>
+        <div class="stack">
+          <div>
+            <p class="now-name" id="slName">—</p>
+            <p class="now-meta" id="slMeta"></p>
+          </div>
+          <div id="clkSL" class="clock small"><div class="clock-top"><span class="clock-label">Speaker time left</span><span class="clock-status" role="status"></span></div><div class="digits">1:30</div><div class="bar" aria-hidden="true"><i></i></div></div>
+          <div class="row">
+            <button class="btn btn-primary" id="slGo" type="button">Start</button>
+            <button class="btn btn-gold" id="slNext" type="button">Next speaker</button>
+          </div>
+          <div class="fields">
+            <label class="field" for="slTime"><span>Speaking time (seconds)</span><input id="slTime" type="number" min="5" max="600" value="90" inputmode="numeric"></label>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Waiting to speak</h3>
+        <div class="stack">
+          <div class="addrow">
+            <label class="field" for="slPick"><span>Add a delegate</span><select id="slPick"></select></label>
+            <button class="btn btn-primary" id="slAdd" type="button">Add to list</button>
+          </div>
+          <ol class="queue" id="slQueue"></ol>
+          <div class="row">
+            <button class="btn btn-quiet sm" id="slClear" type="button">Clear the list</button>
+          </div>
+          <p class="note">The list is saved for this session. Delegates marked present appear in the menu once roll call is taken.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROUND ROBIN -->
+  <section class="panel" id="p-roundrobin" role="tabpanel" aria-labelledby="t-roundrobin" hidden>
+    <div class="panel-head">
+      <h2>Round robin</h2>
+      <p class="lede" id="rrSource"></p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Now speaking</h3>
+        <div class="stack">
+          <div>
+            <p class="now-name" id="rrName">—</p>
+            <p class="now-meta" id="rrMeta"></p>
+          </div>
+          <div id="clkRR" class="clock small"><div class="clock-top"><span class="clock-label">Speaker time left</span><span class="clock-status" role="status"></span></div><div class="digits">1:00</div><div class="bar" aria-hidden="true"><i></i></div></div>
+          <div class="row">
+            <button class="btn btn-primary" id="rrGo" type="button">Start</button>
+            <button class="btn btn-gold" id="rrNext" type="button">Next speaker</button>
+            <button class="btn" id="rrPrev" type="button">Previous</button>
+          </div>
+          <div class="fields">
+            <label class="field" for="rrTime"><span>Speaking time (seconds)</span><input id="rrTime" type="number" min="5" max="600" value="60" inputmode="numeric"></label>
+          </div>
+          <p class="note" id="rrNextUp"></p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Speaking order</h3>
+        <div class="stack">
+          <div class="row">
+            <button class="btn sm" id="rrRebuild" type="button">Rebuild from attendance</button>
+            <button class="btn sm" id="rrShuffle" type="button">Shuffle</button>
+            <button class="btn sm" id="rrAlpha" type="button">A to Z</button>
+            <button class="btn sm" id="rrNewRound" type="button">New round</button>
+          </div>
+          <ol class="order" id="rrOrder"></ol>
+          <p class="note">Select a delegate to move the clock to them. Speakers already marked done are skipped.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOTIONS -->
+  <section class="panel" id="p-motions" role="tabpanel" aria-labelledby="t-motions" hidden>
+    <div class="panel-head">
+      <h2>Motions</h2>
+      <p class="lede" id="motionSession"></p>
+    </div>
+    <p class="rule" id="thresholds"></p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Put a motion on the floor</h3>
+        <form id="motionForm" class="stack" autocomplete="off">
+          <label class="field" for="mType"><span>Motion</span><select id="mType"></select></label>
+          <label class="field" for="mBy"><span>Proposed by</span><select id="mBy"></select></label>
+          <label class="field" id="wTopic" for="mTopic"><span>Topic</span><input id="mTopic" type="text" maxlength="120"></label>
+          <div class="fields" id="wTimes">
+            <label class="field" for="mTotal"><span>Total time (minutes)</span><input id="mTotal" type="number" min="1" max="180" value="10" inputmode="numeric"></label>
+            <label class="field" id="wSpeak" for="mSpeak"><span>Speaking time (seconds)</span><input id="mSpeak" type="number" min="5" max="600" value="60" inputmode="numeric"></label>
+          </div>
+          <label class="field" id="wNote" for="mNote"><span>Details</span><input id="mNote" type="text" maxlength="160"></label>
+          <p class="note" id="mHint"></p>
+          <button class="btn btn-primary" type="submit">Add to the floor</button>
+        </form>
+      </div>
+      <div>
+        <h3 class="sub" style="margin-top:0">On the floor</h3>
+        <ul class="mlist" id="pendList"></ul>
+        <h3 class="sub">Decided this session</h3>
+        <ul class="mlist" id="doneList"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+var KEY='mavmun-chair-toolkit-v2';
+var SESS=5;
+var COMMS=[
+  {id:'who',name:'World Health Organization',delegates:['China','USA','India','Brazil','Nigeria','Germany','Indonesia','Mexico','South Africa','UK','Vietnam','Pakistan','France','Kenya','Thailand','Netherlands','Ethiopia','Denmark','Australia','Japan','Uganda']},
+  {id:'eu',name:'European Union',delegates:['Hungary','Poland','Czechia','Slovakia','Italy','Greece','Spain','Cyprus','Germany','France','Sweden','Netherlands','Austria','Portugal','Romania','Ireland','Slovenia','Belgium','Denmark','Norway','Latvia','Lithuania','Estonia','Croatia','Bulgaria','Finland']},
+  {id:'isa',name:'International Seabed Authority',delegates:['United States','China','United Kingdom','New Zealand','Canada','Russia','Japan','Indonesia','Australia','Philippines','Egypt','Malaysia','Saudi Arabia','United Arab Emirates','Bahrain','France','Norway','Sweden','Germany','India','Fiji','Kiribati','Seychelles','Namibia','South Africa','Malawi','Chile','Brazil','Costa Rica','Papua New Guinea','Greece','Turkey','Palau','Nauru']},
+  {id:'xva',name:'X-Men vs. Avengers',delegates:['Iron Man (Tony Stark)','Captain America (Steve Rogers)','Thor (God of Thunder)','Hulk (Bruce Banner)','Black Widow (Natasha Romanoff)','Winter Soldier (Bucky Barnes)','Ant-Man (Scott Lang)','Hawkeye (Clint Barton)','Scarlet Witch (Wanda Maximoff)',"Black Panther (T'Challa)",'Spider-Man (Peter Parker)','Punisher (Frank Castle)','Professor X (Charles Xavier)','Phoenix (Jean Grey)','Storm','Rogue (Anna Marie LeBeau)','Iceman (Bobby Drake)','Cyclops (Scott Summers)','Deadpool (Wade Wilson)','Wolverine (Logan Howlett)','Beast (Hank McCoy)','Nightcrawler (Kurt Wagner)','Magneto (Max Eisenhardt)','Mystique (Raven Darkholme)']}
+];
+var CD={};COMMS.forEach(function(c){CD[c.id]=c;});
+function preset(id){return CD[id].delegates.slice().sort(function(a,b){return a.localeCompare(b);});}
+
+var MOTIONS=[
+  {id:'privilege',name:'Point of personal privilege',thr:'chair',kind:'note',hint:'Chair rules directly. No vote.'},
+  {id:'order',name:'Point of order',thr:'chair',kind:'note',hint:'Chair rules directly. No vote.'},
+  {id:'inquiry',name:'Point of parliamentary inquiry',thr:'chair',kind:'note',hint:'Chair answers directly. No vote.'},
+  {id:'reply',name:'Right of reply',thr:'chair',kind:'note',hint:'Granted or denied at the chair\'s discretion.'},
+  {id:'adjourn',name:'Adjourn the meeting',thr:'simple',kind:'note',hint:'Simple majority. Voted on first when several motions are on the floor.'},
+  {id:'suspend',name:'Suspend the meeting',thr:'simple',kind:'note',hint:'Simple majority.'},
+  {id:'close',name:'Close debate',thr:'two',kind:'note',hint:'Two-thirds majority in most rules of procedure.'},
+  {id:'mod',name:'Moderated caucus',thr:'simple',kind:'mod',hint:'Simple majority. Needs a topic, total time and speaking time.'},
+  {id:'unmod',name:'Unmoderated caucus',thr:'simple',kind:'unmod',hint:'Simple majority. Needs a total time.'},
+  {id:'extend',name:'Extend the caucus',thr:'simple',kind:'ext',hint:'Adds time to the caucus you ran most recently.'},
+  {id:'draft',name:'Introduce draft resolution',thr:'simple',kind:'note',hint:'Simple majority.'},
+  {id:'agenda',name:'Set the agenda',thr:'simple',kind:'note',hint:'Simple majority.'}
+];
+var MD={}; MOTIONS.forEach(function(m,i){MD[m.id]=m;m.rank=i;});
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function clamp(v,lo,hi,d){v=parseInt(v,10);if(isNaN(v))v=d;return Math.max(lo,Math.min(hi,v));}
+
+/* ---------- state: one record per committee ---------- */
+function blankSession(){return {att:{},motions:[],rr:{order:[],done:[],cur:0,round:1,time:60,built:false,fromPresent:false},sl:{queue:[],cur:'',time:90,count:0}};}
+function blankCfg(){return {mtTopic:'',mtTotal:10,mtSpeak:60,umMin:10};}
+function freshComm(id){
+  var s=[];for(var i=0;i<SESS;i++)s.push(blankSession());
+  return {session:0,delegates:preset(id),sessions:s,cfg:blankCfg()};
+}
+function fresh(){
+  var d={sound:true,current:null,committees:{}};
+  COMMS.forEach(function(c){d.committees[c.id]=freshComm(c.id);});
+  return d;
+}
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);if(!raw)return fresh();
+    var d=JSON.parse(raw);
+    if(!d||typeof d.committees!=='object'||!d.committees)return fresh();
+    COMMS.forEach(function(c){
+      var k=d.committees[c.id];
+      if(!k||!Array.isArray(k.delegates)||!Array.isArray(k.sessions)||k.sessions.length!==SESS){d.committees[c.id]=freshComm(c.id);return;}
+      k.sessions.forEach(function(s){
+        var b=blankSession();
+        s.att=s.att||b.att;s.motions=s.motions||b.motions;
+        s.rr=Object.assign(b.rr,s.rr||{});s.sl=Object.assign(b.sl,s.sl||{});
+        if(!Array.isArray(s.sl.queue))s.sl.queue=[];
+      });
+      if(typeof k.session!=='number'||k.session<0||k.session>=SESS)k.session=0;
+      k.cfg=Object.assign(blankCfg(),k.cfg||{});
+    });
+    if(!CD[d.current])d.current=null;
+    return d;
+  }catch(e){return fresh();}
+}
+var S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function C(){return S.committees[S.current];}
+function sess(){var c=C();return c.sessions[c.session];}
+function presentList(){var a=sess().att;return C().delegates.filter(function(d){return a[d]==='p'||a[d]==='pv';});}
+function counts(){
+  var a=sess().att,p=0,pv=0,ab=0,dl=C().delegates;
+  dl.forEach(function(d){var v=a[d];if(v==='p')p++;else if(v==='pv')pv++;else if(v==='a')ab++;});
+  var t=dl.length;
+  return {total:t,p:p,pv:pv,a:ab,un:t-p-pv-ab,present:p+pv};
+}
+
+/* ---------- audio ---------- */
+var ac=null;
+function unlock(){try{if(!ac){var A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A();}if(ac&&ac.state==='suspended')ac.resume();}catch(e){}}
+function beep(n){
+  if(!S.sound)return;
+  try{
+    unlock();if(!ac)return;
+    var t0=ac.currentTime;
+    for(var i=0;i<n;i++){
+      var o=ac.createOscillator(),g=ac.createGain(),t=t0+i*0.4;
+      o.type='sine';o.frequency.value=880;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.4,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+      o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+0.35);
+    }
+  }catch(e){}
+}
+document.addEventListener('click',unlock,{once:true});
+
+/* ---------- timers ---------- */
+function Timer(onEnd){this.dur=0;this.remain=0;this.running=false;this.endAt=0;this.onEnd=onEnd;}
+Timer.prototype.set=function(sec){this.dur=sec;this.remain=sec;this.running=false;};
+Timer.prototype.start=function(){if(this.running||this.remain<=0)return;this.running=true;this.endAt=performance.now()+this.remain*1000;};
+Timer.prototype.pause=function(){if(!this.running)return;this.remain=Math.max(0,(this.endAt-performance.now())/1000);this.running=false;};
+Timer.prototype.tick=function(){
+  if(!this.running)return;
+  var r=(this.endAt-performance.now())/1000;
+  if(r<=0){this.remain=0;this.running=false;if(this.onEnd)this.onEnd();}else this.remain=r;
+};
+Timer.prototype.adjust=function(d){
+  var was=this.running;this.pause();
+  this.remain=Math.max(0,this.remain+d);
+  if(this.remain>this.dur)this.dur=this.remain;
+  if(was)this.start();
+};
+function fmt(sec){var s=Math.ceil(sec-0.0001);if(s<0)s=0;var m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r;}
+
+var clocks=[];
+function reg(id,t,warn){
+  var el=$('#'+id);
+  var c={t:t,el:el,dig:$('.digits',el),bar:$('.bar i',el),st:$('.clock-status',el),warn:warn,last:'',lastSt:'',status:null};
+  clocks.push(c);return c;
+}
+function paint(c){
+  var t=c.t,r=t.remain,txt=fmt(r);
+  if(c.last!==txt){c.dig.textContent=txt;c.last=txt;}
+  var pct=t.dur>0?Math.max(0,Math.min(100,r/t.dur*100)):0;
+  c.bar.style.width=pct+'%';
+  var done=t.dur>0&&r<=0,low=!done&&r>0&&r<=c.warn&&(t.running||r<t.dur);
+  c.el.classList.toggle('run',t.running);
+  c.el.classList.toggle('low',low);
+  c.el.classList.toggle('done',done);
+  var st=c.status?c.status():(done?'Time is up':t.running?'Running':(t.dur>0&&r<t.dur)?'Paused':'Ready');
+  if(c.lastSt!==st){c.st.textContent=st;c.lastSt=st;}
+}
+
+/* mt holds the moderated caucus total. It never runs: each speaker deducts one full speaking time. */
+var mt=new Timer(null);
+var ms=new Timer(function(){charge();beep(2);});
+var um=new Timer(function(){beep(3);});
+var rrT=new Timer(function(){beep(2);});
+var slT=new Timer(function(){beep(2);});
+var cMT=reg('clkMT',mt,60),cMS=reg('clkMS',ms,10),cUM=reg('clkUM',um,30),cRR=reg('clkRR',rrT,10),cSL=reg('clkSL',slT,10);
+var lastCaucus='mod';
+var mtLog=[];
+var msStarted=false,msCharged=false;
+
+function speakSec(){return clamp($('#mtSpeak').value,5,600,60);}
+cMT.status=function(){
+  if(mt.dur>0&&mt.remain<=0)return 'Caucus over';
+  var n=Math.ceil(mt.remain/speakSec()-1e-9);
+  return n+(n===1?' speaker left':' speakers left');
+};
+
+setInterval(function(){
+  clocks.forEach(function(c){c.t.tick();paint(c);});
+  $('#mtGo').textContent=ms.running?'Pause':'Start';
+  $('#umGo').textContent=um.running?'Pause':'Start';
+  $('#rrGo').textContent=rrT.running?'Pause':'Start';
+  $('#slGo').textContent=slT.running?'Pause':'Start';
+},100);
+
+/* moderated */
+function saveCfg(){
+  if(!S.current)return;
+  var g=C().cfg;
+  g.mtTopic=$('#mtTopic').value;g.mtTotal=clamp($('#mtTotal').value,1,180,10);g.mtSpeak=speakSec();g.umMin=clamp($('#umMin').value,1,180,10);
+  save();
+}
+function newSlot(){ms.set(Math.min(speakSec(),mt.remain));msStarted=false;msCharged=false;cMT.warn=speakSec();}
+function applyMod(force){
+  if(!force&&ms.running)return;
+  mt.set(clamp($('#mtTotal').value,1,180,10)*60);
+  newSlot();
+}
+/* take one full speaking time off the total, once per speaker */
+function charge(){
+  if(!msStarted||msCharged)return;
+  msCharged=true;
+  mt.adjust(-ms.dur);
+  if(mt.remain<=0)beep(3);
+}
+$('#mtTopic').addEventListener('input',saveCfg);
+$('#mtTotal').addEventListener('change',function(){saveCfg();applyMod(false);});
+$('#mtSpeak').addEventListener('change',function(){saveCfg();if(!ms.running&&!msStarted)newSlot();cMT.warn=speakSec();});
+$('#speakChips').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-s]');if(!b)return;
+  $('#mtSpeak').value=b.dataset.s;saveCfg();if(!ms.running&&!msStarted)newSlot();cMT.warn=speakSec();
+});
+$('#mtGo').addEventListener('click',function(){
+  unlock();
+  if(ms.running){ms.pause();return;}
+  if(mt.remain<=0||ms.remain<=0)return;
+  lastCaucus='mod';msStarted=true;ms.start();
+});
+function renderLog(){
+  $('#mtCount').textContent='Speakers so far: '+mtLog.length;
+  $('#mtLog').innerHTML=mtLog.map(function(n,i){return '<span>'+(i+1)+'. '+esc(n)+'</span>';}).join('');
+}
+$('#mtNext').addEventListener('click',function(){
+  unlock();
+  var sel=$('#mtSpeaker');
+  if(sel.value){mtLog.push(sel.value);sel.value='';}
+  var was=ms.running;
+  ms.pause();charge();newSlot();
+  if(was&&mt.remain>0){msStarted=true;ms.start();}
+  renderLog();
+});
+$('#mtReset').addEventListener('click',function(){applyMod(true);mtLog=[];renderLog();$('#mtSpeaker').value='';});
+
+/* unmoderated */
+function applyUm(force){if(!force&&um.running)return;um.set(clamp($('#umMin').value,1,180,10)*60);}
+$('#umMin').addEventListener('change',function(){saveCfg();applyUm(false);});
+$$('[data-m]').forEach(function(b){b.addEventListener('click',function(){$('#umMin').value=b.dataset.m;saveCfg();applyUm(false);});});
+$('#umGo').addEventListener('click',function(){
+  unlock();
+  if(um.running){um.pause();return;}
+  lastCaucus='unmod';um.start();
+});
+$('#umMinus').addEventListener('click',function(){um.adjust(-60);});
+$('#umPlus').addEventListener('click',function(){um.adjust(60);});
+$('#umReset').addEventListener('click',function(){applyUm(true);});
+
+$('#sound').addEventListener('change',function(){S.sound=this.checked;save();if(S.sound){unlock();beep(1);}});
+
+/* ---------- home and committee switching ---------- */
+function renderHome(){
+  COMMS.forEach(function(c){
+    var n=S.committees[c.id].delegates.length;
+    $('[data-count="'+c.id+'"]').textContent=n+(n===1?' delegate':' delegates');
+  });
+}
+function setView(inComm){
+  $('#home').hidden=inComm;
+  $('#work').hidden=!inComm;$('#tabbar').hidden=!inComm;$('#commBar').hidden=!inComm;$('#sessions').hidden=!inComm;
+}
+function enter(){
+  var g=C().cfg;
+  $('#commName').textContent=CD[S.current].name;
+  $('#mtTopic').value=g.mtTopic;$('#mtTotal').value=g.mtTotal;$('#mtSpeak').value=g.mtSpeak;$('#umMin').value=g.umMin;
+  $('#find').value='';
+  applyMod(true);applyUm(true);mtLog=[];renderLog();lastCaucus='mod';
+  setView(true);
+  renderAll();
+}
+function goHome(){
+  [ms,um,rrT,slT].forEach(function(t){t.pause();});
+  S.current=null;save();
+  renderHome();setView(false);
+  try{if(location.hash)location.hash='';}catch(x){}
+  window.scrollTo(0,0);
+}
+$('#commGrid').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-c]');if(!b)return;
+  S.current=b.dataset.c;save();enter();showTab('attendance');window.scrollTo(0,0);
+});
+$('#toHome').addEventListener('click',goHome);
+
+/* ---------- header ---------- */
+function renderSessions(){
+  var c=C();
+  var h='<span class="sessions-label">Session</span>';
+  for(var i=0;i<SESS;i++)h+='<button type="button" data-i="'+i+'" aria-pressed="'+(i===c.session)+'" aria-label="Session '+(i+1)+'">'+(i+1)+'</button>';
+  $('#sessions').innerHTML=h;
+  var lab='Session '+(c.session+1)+' of '+SESS+' · '+CD[S.current].name;
+  $('#sessionLabel').textContent=lab;
+  $('#motionSession').textContent=lab;
+  $('#slSession').textContent=lab;
+}
+$('#sessions').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-i]');if(!b)return;
+  slT.pause();rrT.pause();
+  C().session=parseInt(b.dataset.i,10);save();renderAll();
+});
+
+/* ---------- tabs ---------- */
+var TABS=['attendance','timers','speakers','roundrobin','motions'];
+function showTab(n){
+  if(TABS.indexOf(n)<0)n='attendance';
+  TABS.forEach(function(t){
+    var on=t===n;
+    $('#p-'+t).hidden=!on;
+    $('#t-'+t).setAttribute('aria-selected',on?'true':'false');
+    $('#t-'+t).tabIndex=on?0:-1;
+  });
+}
+$('#tabs').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-tab]');if(!b)return;
+  showTab(b.dataset.tab);
+  try{if(location.hash!=='#'+b.dataset.tab)location.hash=b.dataset.tab;}catch(x){}
+});
+$('#tabs').addEventListener('keydown',function(e){
+  if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+  var cur=TABS.indexOf(document.activeElement&&document.activeElement.dataset.tab);if(cur<0)return;
+  var n=TABS[(cur+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length];
+  showTab(n);$('#t-'+n).focus();
+});
+window.addEventListener('hashchange',function(){if(S.current)showTab(location.hash.replace('#',''));});
+
+/* ---------- attendance ---------- */
+function renderSummary(){
+  var c=counts(),need=Math.floor(c.total/2)+1,ok=c.total>0&&c.present>=need;
+  $('#summary').innerHTML=
+    '<dl class="stats">'+
+    '<div class="stat"><dt>Delegates</dt><dd>'+c.total+'</dd></div>'+
+    '<div class="stat"><dt>Present</dt><dd>'+c.p+'</dd></div>'+
+    '<div class="stat"><dt>Present &amp; voting</dt><dd>'+c.pv+'</dd></div>'+
+    '<div class="stat"><dt>Absent</dt><dd>'+c.a+'</dd></div>'+
+    '<div class="stat"><dt>Not called</dt><dd>'+c.un+'</dd></div>'+
+    '</dl>'+
+    '<p class="quorum '+(ok?'ok':'no')+'">Quorum '+(ok?'met':'not met')+': '+c.present+' present, '+need+' needed (majority of '+c.total+' delegates)</p>';
+}
+function renderRoster(){
+  var a=sess().att,q=$('#find').value.trim().toLowerCase(),dl=C().delegates;
+  var list=dl.filter(function(d){return d.toLowerCase().indexOf(q)>=0;});
+  if(!dl.length){$('#roster').innerHTML='<li class="empty">No delegates yet. Open Manage delegates below to add some or restore the original list.</li>';return;}
+  if(!list.length){$('#roster').innerHTML='<li class="empty">No delegate matches that search.</li>';return;}
+  $('#roster').innerHTML=list.map(function(d){
+    var v=a[d]||'';
+    function b(k,l){return '<button type="button" data-st="'+k+'" aria-pressed="'+(v===k)+'">'+l+'</button>';}
+    return '<li class="del" data-d="'+esc(d)+'" data-s="'+v+'"><span class="dname">'+esc(d)+'</span><div class="seg" role="group" aria-label="Attendance for '+esc(d)+'">'+b('p','Present')+b('pv','Present &amp; voting')+b('a','Absent')+'</div></li>';
+  }).join('');
+}
+function renderManage(){
+  $('#rmList').innerHTML=C().delegates.map(function(d){
+    return '<li><span>'+esc(d)+'</span><button type="button" data-rm="'+esc(d)+'" aria-label="Remove '+esc(d)+'">×</button></li>';
+  }).join('');
+}
+function afterAttendance(){save();renderSummary();renderProposers();renderThresholds();renderSL();}
+$('#roster').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-st]');if(!b)return;
+  var li=b.closest('li.del'),d=li.dataset.d,a=sess().att;
+  a[d]=(a[d]===b.dataset.st)?'':b.dataset.st;
+  if(!a[d])delete a[d];
+  li.dataset.s=a[d]||'';
+  $$('button',li).forEach(function(x){x.setAttribute('aria-pressed',String(a[d]===x.dataset.st));});
+  afterAttendance();
+});
+$('#find').addEventListener('input',renderRoster);
+$('#allPresent').addEventListener('click',function(){var a=sess().att;C().delegates.forEach(function(d){a[d]='p';});renderRoster();afterAttendance();});
+
+function confirmBtn(btn,action){
+  var t=null,orig=btn.textContent;
+  btn.addEventListener('click',function(){
+    if(btn.dataset.armed){clearTimeout(t);delete btn.dataset.armed;btn.textContent=orig;btn.classList.remove('danger');action();return;}
+    btn.dataset.armed='1';btn.textContent='Tap again to confirm';btn.classList.add('danger');
+    t=setTimeout(function(){delete btn.dataset.armed;btn.textContent=orig;btn.classList.remove('danger');},4000);
+  });
+}
+function dropDelegate(n){
+  C().sessions.forEach(function(s){
+    delete s.att[n];
+    s.rr.order=s.rr.order.filter(function(d){return d!==n;});s.rr.done=s.rr.done.filter(function(d){return d!==n;});
+    s.sl.queue=s.sl.queue.filter(function(d){return d!==n;});if(s.sl.cur===n)s.sl.cur='';
+  });
+}
+confirmBtn($('#clearAtt'),function(){sess().att={};renderRoster();afterAttendance();});
+confirmBtn($('#removeAll'),function(){
+  var c=C();c.delegates.slice().forEach(dropDelegate);c.delegates=[];save();renderAll();
+});
+confirmBtn($('#resetList'),function(){
+  var c=C(),keep=preset(S.current);
+  c.delegates.filter(function(d){return keep.indexOf(d)<0;}).forEach(dropDelegate);
+  c.delegates=keep;save();renderAll();
+});
+$('#addBtn').addEventListener('click',function(){
+  var raw=$('#addTa').value.split(/[\n,;]+/).map(function(x){return x.trim();}).filter(Boolean);
+  if(!raw.length)return;
+  var dl=C().delegates,have={};dl.forEach(function(d){have[d.toLowerCase()]=1;});
+  raw.forEach(function(n){if(!have[n.toLowerCase()]){have[n.toLowerCase()]=1;dl.push(n);}});
+  dl.sort(function(a,b){return a.localeCompare(b);});
+  $('#addTa').value='';save();renderAll();
+});
+$('#rmList').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-rm]');if(!b)return;
+  var n=b.dataset.rm,c=C();
+  c.delegates=c.delegates.filter(function(d){return d!==n;});
+  dropDelegate(n);save();renderAll();
+});
+
+/* ---------- proposer and speaker menus ---------- */
+function renderProposers(){
+  var pl=presentList(),src=pl.length?pl:C().delegates;
+  var opts=function(first){return '<option value="">'+first+'</option>'+src.map(function(d){return '<option>'+esc(d)+'</option>';}).join('');};
+  var by=$('#mBy'),bv=by.value;
+  by.innerHTML=opts('Chair / not specified');if(src.indexOf(bv)>=0)by.value=bv;
+  var sp=$('#mtSpeaker'),sv=sp.value;
+  sp.innerHTML=opts('Choose a delegate');if(src.indexOf(sv)>=0)sp.value=sv;
+}
+
+/* ---------- speakers list ---------- */
+function slState(){return sess().sl;}
+function slSetClock(){slT.set(clamp(slState().time,5,600,90));}
+function renderSL(){
+  var s=slState(),pl=presentList(),src=pl.length?pl:C().delegates;
+  var free=src.filter(function(d){return d!==s.cur&&s.queue.indexOf(d)<0;});
+  $('#slName').textContent=s.cur||'No one speaking';
+  var w=s.queue.length;
+  $('#slMeta').textContent=s.cur
+    ?(w?w+' waiting · up next: '+s.queue[0]:'No one else is waiting.')
+    :(w?'Press Next speaker to call '+s.queue[0]+'.':'Add delegates to the list to begin.');
+  $('#slTime').value=s.time;
+  $('#slPick').innerHTML='<option value="">'+(free.length?'Choose a delegate':'Everyone is on the list')+'</option>'+free.map(function(d){return '<option>'+esc(d)+'</option>';}).join('');
+  $('#slQueue').innerHTML=w?s.queue.map(function(n,i){
+    return '<li><span class="idx">'+(i+1)+'</span><span class="nm">'+esc(n)+'</span>'+
+      (i>0?'<button type="button" data-a="up" data-i="'+i+'" aria-label="Move '+esc(n)+' up">Up</button>':'')+
+      '<button type="button" data-a="rm" data-i="'+i+'" aria-label="Remove '+esc(n)+' from the list">×</button></li>';
+  }).join(''):'<li class="empty" style="display:block;border-style:dashed;background:transparent">The speakers list is empty.</li>';
+  $('#slGo').disabled=!s.cur;
+  $('#slNext').disabled=!s.cur&&!w;
+  $('#slNext').textContent=s.cur&&!w?'End speech':'Next speaker';
+}
+$('#slAdd').addEventListener('click',function(){
+  var v=$('#slPick').value,s=slState();if(!v||s.queue.indexOf(v)>=0)return;
+  s.queue.push(v);save();renderSL();
+});
+$('#slQueue').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;
+  var s=slState(),i=parseInt(b.dataset.i,10);
+  if(b.dataset.a==='rm')s.queue.splice(i,1);
+  else if(i>0){var t=s.queue[i-1];s.queue[i-1]=s.queue[i];s.queue[i]=t;}
+  save();renderSL();
+});
+$('#slNext').addEventListener('click',function(){
+  unlock();
+  var s=slState(),was=slT.running;
+  if(s.cur)s.count++;
+  s.cur=s.queue.shift()||'';
+  slSetClock();
+  if(was&&s.cur)slT.start();
+  save();renderSL();
+});
+$('#slGo').addEventListener('click',function(){unlock();if(slT.running)slT.pause();else if(slState().cur)slT.start();});
+$('#slTime').addEventListener('change',function(){
+  var s=slState();s.time=clamp(this.value,5,600,90);this.value=s.time;
+  if(!slT.running)slSetClock();save();
+});
+confirmBtn($('#slClear'),function(){var s=slState();s.queue=[];save();renderSL();});
+
+/* ---------- round robin ---------- */
+function rrState(){return sess().rr;}
+function rrBuild(){
+  var r=rrState(),pl=presentList();
+  r.order=pl.length?pl:C().delegates.slice();
+  r.fromPresent=pl.length>0;r.done=[];r.cur=0;r.round=1;r.built=true;
+}
+function rrSetClock(){rrT.set(clamp(rrState().time,5,600,60));}
+function renderRR(){
+  var r=rrState();
+  if(!r.built)rrBuild();
+  r.cur=Math.max(0,Math.min(r.cur,r.order.length));
+  $('#rrSource').textContent=r.order.length?(r.fromPresent?'Built from '+r.order.length+' present delegates':'No roll call yet, so every delegate is listed')+' · Round '+r.round:'No delegates yet';
+  $('#rrTime').value=r.time;
+  var fin=r.order.length>0&&r.cur>=r.order.length;
+  var name=!r.order.length?'No delegates':fin?'Round complete':r.order[r.cur];
+  $('#rrName').textContent=name;
+  $('#rrMeta').textContent=!r.order.length?'Add delegates on the Attendance tab.':fin?'Everyone has spoken. Start a new round to continue.':'Speaker '+(r.cur+1)+' of '+r.order.length+' · Round '+r.round;
+  var up=null;for(var i=r.cur+1;i<r.order.length;i++){if(r.done.indexOf(r.order[i])<0){up=r.order[i];break;}}
+  $('#rrNextUp').textContent=fin||!r.order.length?'':(up?'Up next: '+up:'Last speaker this round.');
+  $('#rrOrder').innerHTML=r.order.map(function(n,i){
+    var cur=i===r.cur&&!fin,dn=r.done.indexOf(n)>=0;
+    return '<li class="'+(cur?'cur':dn?'done':'')+'"><button type="button" data-i="'+i+'"><span class="idx">'+(i+1)+'</span><span class="nm">'+esc(n)+'</span><span class="st">'+(cur?'Speaking':dn?'Done':'')+'</span></button></li>';
+  }).join('');
+  $('#rrNext').textContent=fin?'Next round':'Next speaker';
+  $('#rrNext').disabled=!r.order.length;
+  $('#rrPrev').disabled=!r.order.length||r.cur===0;
+  $('#rrGo').disabled=!r.order.length||fin;
+}
+function rrAdvance(){
+  var r=rrState(),was=rrT.running;
+  if(r.cur>=r.order.length){r.done=[];r.cur=0;r.round++;}
+  else{
+    if(r.done.indexOf(r.order[r.cur])<0)r.done.push(r.order[r.cur]);
+    r.cur++;
+    while(r.cur<r.order.length&&r.done.indexOf(r.order[r.cur])>=0)r.cur++;
+  }
+  rrSetClock();
+  if(was&&r.cur<r.order.length)rrT.start();
+  save();renderRR();
+}
+$('#rrNext').addEventListener('click',function(){unlock();rrAdvance();});
+$('#rrPrev').addEventListener('click',function(){
+  var r=rrState();if(r.cur<=0)return;
+  r.cur--;r.done=r.done.filter(function(n){return n!==r.order[r.cur];});
+  rrSetClock();save();renderRR();
+});
+$('#rrGo').addEventListener('click',function(){unlock();if(rrT.running)rrT.pause();else rrT.start();});
+$('#rrTime').addEventListener('change',function(){
+  var r=rrState();r.time=clamp(this.value,5,600,60);this.value=r.time;
+  if(!rrT.running)rrSetClock();save();
+});
+$('#rrOrder').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-i]');if(!b)return;
+  var r=rrState();r.cur=parseInt(b.dataset.i,10);rrSetClock();save();renderRR();
+});
+$('#rrRebuild').addEventListener('click',function(){rrBuild();rrSetClock();save();renderRR();});
+$('#rrShuffle').addEventListener('click',function(){
+  var r=rrState(),a=r.order;
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  r.done=[];r.cur=0;rrSetClock();save();renderRR();
+});
+$('#rrAlpha').addEventListener('click',function(){
+  var r=rrState();r.order.sort(function(a,b){return a.localeCompare(b);});
+  r.done=[];r.cur=0;rrSetClock();save();renderRR();
+});
+$('#rrNewRound').addEventListener('click',function(){
+  var r=rrState();r.done=[];r.cur=0;r.round++;rrSetClock();save();renderRR();
+});
+
+/* ---------- motions ---------- */
+function thrLabel(t){return t==='two'?'Two-thirds majority':t==='chair'?'Chair\'s ruling':'Simple majority';}
+function needFor(thr,n){return thr==='two'?Math.ceil(n*2/3):Math.floor(n/2)+1;}
+function renderThresholds(){
+  var c=counts(),n=c.present;
+  $('#thresholds').textContent=n>0
+    ?n+' members present: simple majority is '+needFor('simple',n)+' votes, two-thirds is '+needFor('two',n)+' votes. Procedural votes have no abstentions.'
+    :'Take attendance first to see how many votes a majority needs. You can still record votes below.';
+}
+function initMotionForm(){
+  $('#mType').innerHTML=MOTIONS.map(function(m){return '<option value="'+m.id+'">'+m.name+'</option>';}).join('');
+  motionFormKind();
+}
+function motionFormKind(){
+  var m=MD[$('#mType').value],k=m.kind;
+  $('#wTopic').classList.toggle('hide',k!=='mod');
+  $('#wTimes').classList.toggle('hide',k==='note');
+  $('#wSpeak').classList.toggle('hide',k!=='mod');
+  $('#wNote').classList.toggle('hide',k!=='note');
+  $('#mHint').textContent=thrLabel(m.thr)+'. '+m.hint;
+}
+$('#mType').addEventListener('change',motionFormKind);
+$('#motionForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var d=MD[$('#mType').value];
+  var m={id:'m'+Date.now()+Math.floor(Math.random()*1000),type:d.id,kind:d.kind,thr:d.thr,by:$('#mBy').value,topic:'',note:'',total:0,speak:0,status:'pending',f:0,a:0,at:Date.now(),decided:0};
+  if(d.kind==='mod'){m.topic=$('#mTopic').value.trim();m.total=clamp($('#mTotal').value,1,180,10);m.speak=clamp($('#mSpeak').value,5,600,60);}
+  else if(d.kind==='unmod'||d.kind==='ext'){m.total=clamp($('#mTotal').value,1,180,10);}
+  else m.note=$('#mNote').value.trim();
+  sess().motions.push(m);save();
+  $('#mTopic').value='';$('#mNote').value='';
+  renderMotions();
+});
+function describe(m){
+  var b=[];
+  if(m.topic)b.push('Topic: '+m.topic);
+  if(m.kind==='mod')b.push(m.total+' min total',m.speak+' s per speaker');
+  if(m.kind==='unmod')b.push(m.total+' min');
+  if(m.kind==='ext')b.push('add '+m.total+' min');
+  if(m.note)b.push(m.note);
+  return b.join(' · ');
+}
+function needText(m){
+  var n=m.f+m.a;
+  return n>0?needFor(m.thr,n)+' of '+n+' votes needed to pass ('+thrLabel(m.thr).toLowerCase()+')':'Enter the vote count to see how many votes are needed';
+}
+function motionHead(m,extra){
+  var d=MD[m.type],meta=(m.by||'Chair')+(describe(m)?' · '+describe(m):'');
+  return '<div class="mtop"><div><h4>'+esc(d.name)+'</h4><p class="mmeta">'+esc(meta)+'</p></div>'+extra+'</div>';
+}
+function renderMotions(){
+  var all=sess().motions;
+  var pend=all.filter(function(m){return m.status==='pending';}).sort(function(a,b){return MD[a.type].rank-MD[b.type].rank||a.at-b.at;});
+  var done=all.filter(function(m){return m.status!=='pending';}).sort(function(a,b){return b.decided-a.decided;});
+  $('#pendList').innerHTML=pend.length?pend.map(function(m){
+    var body;
+    if(m.thr==='chair'){
+      body='<div class="mactions"><button class="btn btn-primary" type="button" data-act="granted">Granted</button><button class="btn" type="button" data-act="denied">Denied</button><button class="btn btn-quiet" type="button" data-act="vote">Put it to a vote</button></div>';
+    }else{
+      body='<div class="vote"><label><span>For</span><input type="number" min="0" inputmode="numeric" data-f="f" value="'+m.f+'"></label>'+
+        '<label><span>Against</span><input type="number" min="0" inputmode="numeric" data-f="a" value="'+m.a+'"></label>'+
+        '<label><span>Needed to pass</span><select data-f="thr"><option value="simple"'+(m.thr==='simple'?' selected':'')+'>Simple majority</option><option value="two"'+(m.thr==='two'?' selected':'')+'>Two-thirds</option><option value="chair">Chair\'s ruling</option></select></label>'+
+        '<p class="need">'+esc(needText(m))+'</p>'+
+        '<button class="btn btn-gold" type="button" data-act="record">Record result</button></div>';
+    }
+    return '<li class="mcard pending" data-id="'+m.id+'">'+motionHead(m,'<button class="btn btn-quiet sm" type="button" data-act="remove">Remove</button>')+body+'</li>';
+  }).join(''):'<li class="empty">Nothing on the floor. Add a motion from the form.</li>';
+
+  $('#doneList').innerHTML=done.length?done.map(function(m){
+    var good=m.status==='passed'||m.status==='granted';
+    var label={passed:'Passed',failed:'Failed',granted:'Granted',denied:'Denied'}[m.status];
+    var tally=(m.thr!=='chair'&&(m.f+m.a)>0)?' · Vote '+m.f+' for, '+m.a+' against':'';
+    var time=new Date(m.decided).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+    var acts='';
+    if(m.status==='passed'&&(m.kind==='mod'||m.kind==='unmod'||m.kind==='ext'))acts+='<button class="btn btn-primary sm" type="button" data-act="launch">Start in timers</button>';
+    acts+='<button class="btn btn-quiet sm" type="button" data-act="reopen">Reopen</button>';
+    var head=motionHead(m,'<span class="pill '+(good?'fill':'bad')+'">'+label+'</span>');
+    return '<li class="mcard" data-id="'+m.id+'">'+head+'<p class="mmeta">'+esc(time+tally)+'</p><div class="mactions">'+acts+'</div></li>';
+  }).join(''):'<li class="empty">No decisions yet this session.</li>';
+}
+function findMotion(el){var li=el.closest('li[data-id]');if(!li)return null;return sess().motions.filter(function(m){return m.id===li.dataset.id;})[0]||null;}
+$('#pendList').addEventListener('input',function(e){
+  var f=e.target.dataset.f;if(f!=='f'&&f!=='a')return;
+  var m=findMotion(e.target);if(!m)return;
+  m[f]=clamp(e.target.value,0,9999,0);save();
+  $('.need',e.target.closest('li')).textContent=needText(m);
+});
+$('#pendList').addEventListener('change',function(e){
+  if(e.target.dataset.f!=='thr')return;
+  var m=findMotion(e.target);if(!m)return;
+  m.thr=e.target.value;save();renderMotions();
+});
+function decide(m,status){m.status=status;m.decided=Date.now();save();renderMotions();}
+$('#pendList').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-act]');if(!b)return;
+  var m=findMotion(b);if(!m)return;
+  var a=b.dataset.act;
+  if(a==='remove'){var s=sess();s.motions=s.motions.filter(function(x){return x!==m;});save();renderMotions();}
+  else if(a==='granted')decide(m,'granted');
+  else if(a==='denied')decide(m,'denied');
+  else if(a==='vote'){m.thr='simple';save();renderMotions();}
+  else if(a==='record'){
+    var n=m.f+m.a;
+    if(n<=0)return;
+    decide(m,m.f>=needFor(m.thr,n)?'passed':'failed');
+  }
+});
+$('#doneList').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-act]');if(!b)return;
+  var m=findMotion(b);if(!m)return;
+  if(b.dataset.act==='reopen'){m.status='pending';m.decided=0;save();renderMotions();}
+  else if(b.dataset.act==='launch')launch(m);
+});
+function launch(m){
+  if(m.kind==='mod'){
+    $('#mtTopic').value=m.topic||'';$('#mtTotal').value=m.total;$('#mtSpeak').value=m.speak;
+    saveCfg();applyMod(true);mtLog=[];renderLog();lastCaucus='mod';
+  }else if(m.kind==='unmod'){
+    $('#umMin').value=m.total;saveCfg();applyUm(true);lastCaucus='unmod';
+  }else if(m.kind==='ext'){
+    if(lastCaucus==='mod'){mt.adjust(m.total*60);if(!ms.running&&(!msStarted||msCharged))newSlot();}
+    else um.adjust(m.total*60);
+  }
+  showTab('timers');
+  try{location.hash='timers';}catch(x){}
+}
+
+/* ---------- boot ---------- */
+function renderAll(){
+  renderSessions();
+  renderSummary();
+  renderRoster();
+  renderManage();
+  renderProposers();
+  renderThresholds();
+  renderSL();
+  slSetClock();
+  renderRR();
+  rrSetClock();
+  renderMotions();
+}
+$('#sound').checked=S.sound!==false;
+initMotionForm();
+renderHome();
+if(S.current){enter();showTab(location.hash.replace('#',''));}
+else{applyMod(true);applyUm(true);setView(false);}
+clocks.forEach(paint);
+})();
+</script>
+
+</body>
+</html>
